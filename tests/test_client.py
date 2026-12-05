@@ -62,7 +62,7 @@ def test_reads_api_key_from_environment(monkeypatch: pytest.MonkeyPatch) -> None
     with OhSpottedClient(
         http_client=httpx.Client(transport=httpx.MockTransport(handler))
     ) as client:
-        client.request("GET", "/account")
+        client.request("GET", "/usage")
     assert requests[0].headers["authorization"] == "Bearer env-key"
 
 
@@ -189,7 +189,7 @@ def test_non_json_success_for_json_operation() -> None:
 def test_api_error() -> None:
     client, _ = _client(lambda _r: _json({"error": "Invalid API Key"}, 401))
     with pytest.raises(OhSpottedAPIError) as info:
-        client.request("GET", "/account")
+        client.request("GET", "/usage")
     assert info.value.status == 401
     assert str(info.value) == "Invalid API Key"
     assert info.value.response_body == {"error": "Invalid API Key"}
@@ -199,7 +199,7 @@ def test_api_error() -> None:
 def test_non_json_error_body() -> None:
     client, _ = _client(lambda _r: httpx.Response(502, content=b"Bad gateway"), max_retries=0)
     with pytest.raises(OhSpottedAPIError) as info:
-        client.request("GET", "/account")
+        client.request("GET", "/usage")
     assert info.value.status == 502
     assert info.value.raw_response.body == b"Bad gateway"
 
@@ -210,14 +210,14 @@ def test_transport_error() -> None:
 
     client, _ = _client(fail, max_retries=0)
     with pytest.raises(OhSpottedTransportError):
-        client.request("GET", "/account")
+        client.request("GET", "/usage")
 
 
 def test_closed_client() -> None:
     client, _ = _client()
     client.close()
     with pytest.raises(OhSpottedConfigurationError):
-        client.request("GET", "/account")
+        client.request("GET", "/usage")
 
 
 @pytest.mark.asyncio
@@ -240,7 +240,7 @@ async def test_async_client() -> None:
 def test_retries_then_succeeds() -> None:
     statuses = [503, 502, 200]
     client, requests = _client(lambda _r: _json({"ok": True}, statuses.pop(0)), retry_delay=0.001)
-    response = client.request("GET", "/account")
+    response = client.request("GET", "/usage")
     assert isinstance(response, JsonResponse)
     assert len(requests) == 3
 
@@ -254,7 +254,7 @@ def test_never_retries_429() -> None:
         retry_delay=0.001,
     )
     with pytest.raises(OhSpottedAPIError) as info:
-        client.request("GET", "/account")
+        client.request("GET", "/usage")
     assert info.value.status == 429
     assert info.value.error_code == "rate_limited"
     assert len(requests) == 1
@@ -265,7 +265,7 @@ def test_gives_up_after_max_retries() -> None:
         lambda _r: _json({"error": "busy"}, 503), retry_delay=0.001, max_retries=2
     )
     with pytest.raises(OhSpottedAPIError):
-        client.request("GET", "/account")
+        client.request("GET", "/usage")
     assert len(requests) == 3
 
 
@@ -274,7 +274,7 @@ def test_never_retries_client_errors() -> None:
         lambda _r: _json({"error": "Payment required"}, 402), retry_delay=0.001
     )
     with pytest.raises(OhSpottedAPIError):
-        client.request("GET", "/account")
+        client.request("GET", "/usage")
     assert len(requests) == 1
 
 
@@ -290,7 +290,7 @@ def test_retries_network_errors_and_retry_after() -> None:
         return _json({"ok": True})
 
     client, _ = _client(flaky, retry_delay=0.001)
-    client.request("GET", "/account")
+    client.request("GET", "/usage")
     assert calls["n"] == 3
 
 
@@ -311,7 +311,7 @@ def test_401_is_never_retried(message: str, expected_calls: int) -> None:
 
     client, requests = _client(respond, retry_delay=0.001)
     try:
-        client.request("GET", "/account")
+        client.request("GET", "/usage")
     except OhSpottedAPIError:
         pass
     assert len(requests) == expected_calls
@@ -329,7 +329,7 @@ def test_nested_error_message() -> None:
 def test_request_level_retry_override() -> None:
     client, requests = _client(lambda _r: _json({}, 500), retry_delay=0.001)
     with pytest.raises(OhSpottedAPIError):
-        client.request("GET", "/account", max_retries=0)
+        client.request("GET", "/usage", max_retries=0)
     assert len(requests) == 1
 
 
@@ -339,7 +339,7 @@ def test_batch_keeps_order_and_isolates_failures() -> None:
     def task(q: str) -> Any:
         if q == "bad":
             raise ValueError("boom")
-        return client.request("GET", "/account", {"q": q})
+        return client.request("GET", "/usage", {"q": q})
 
     results = client.batch(["a", "bad", "c"], task, concurrency=2)
     assert [r.index for r in results] == [0, 1, 2]

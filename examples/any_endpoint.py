@@ -4,7 +4,7 @@ from ohspotted import JsonResponse, OhSpottedAPIError, OhSpottedClient
 
 with OhSpottedClient() as client:  # reads OHSPOTTED_API_KEY
     try:
-        response = client.request("GET", "/account")
+        response = client.request("GET", "/usage")
         if isinstance(response, JsonResponse):
             print(response.data)
     except OhSpottedAPIError as error:
