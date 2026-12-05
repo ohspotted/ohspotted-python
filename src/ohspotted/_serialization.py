@@ -14,8 +14,6 @@ from .errors import OhSpottedSerializationError
 from .models import HTTPMethod
 
 _PATH_PARAM = re.compile(r"\{([^}]+)\}")
-# The API reads the global parameters from the query string, whatever the method.
-QUERY_STRING_PARAMS = {"/products/{id}/check": ("wait",)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,8 +27,6 @@ def serialize_request(
     method: HTTPMethod, path_template: str, params: Mapping[str, Any] | None
 ) -> SerializedRequest:
     """Fill ``{name}`` path segments, then send the rest as query pairs (GET, DELETE) or a JSON body (POST, PATCH).
-
-    ``wait`` stays in the query string on POST /products/{id}/check.
 
     ``None`` values and empty sequences are omitted; ``False`` and ``0`` are sent.
     """
@@ -58,17 +54,12 @@ def serialize_request(
                 query.append((name, to_wire_string(name, value)))
         return SerializedRequest(path=path, query=query, body=None)
 
-    query = [
-        (name, to_wire_string(name, remaining.pop(name)))
-        for name in QUERY_STRING_PARAMS.get(path_template, ())
-        if name in remaining
-    ]
     for name, value in remaining.items():
         if isinstance(value, float) and not math.isfinite(value):
             raise OhSpottedSerializationError(
                 f'The "{name}" parameter must be a finite number.', name
             )
-    return SerializedRequest(path=path, query=query, body=remaining)
+    return SerializedRequest(path=path, query=[], body=remaining)
 
 
 def to_wire_string(name: str, value: Any) -> str:

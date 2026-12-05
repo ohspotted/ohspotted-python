@@ -123,22 +123,20 @@ def test_post_sends_json_body() -> None:
     assert request.url.query == b""
 
 
-def test_wait_location_depends_on_the_endpoint() -> None:
+def test_post_sends_parameters_in_the_body() -> None:
     client, requests = _client()
-    client.request("POST", "/products/{id}/check", {"id": "p1", "wait": True})
-    assert requests[0].url.query == b"wait=true"
-    assert json.loads(requests[0].content) == {}
-    client.request("POST", "/products", {"product": "B09DFCB66S", "wait": True})
-    assert requests[1].url.query == b""
-    assert json.loads(requests[1].content) == {"product": "B09DFCB66S", "wait": True}
+    client.request("POST", "/targets", {"url": "https://www.linkedin.com/company/linkedin"})
+    assert requests[0].url.path == "/api/v1/targets"
+    assert requests[0].url.query == b""
+    assert json.loads(requests[0].content) == {"url": "https://www.linkedin.com/company/linkedin"}
 
 
 def test_patch_and_delete() -> None:
     client, requests = _client()
-    client.request("PATCH", "/products/{id}", {"id": "p1", "paused": True})
+    client.request("PATCH", "/targets/{id}", {"id": "p1", "paused": True})
     assert requests[0].method == "PATCH"
     assert json.loads(requests[0].content) == {"paused": True}
-    client.request("DELETE", "/products/{id}", {"id": "p1"})
+    client.request("DELETE", "/targets/{id}", {"id": "p1"})
     assert requests[1].method == "DELETE"
     assert requests[1].content == b""
 
