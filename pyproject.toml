@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ohspotted"
-version = "0.1.0"
+version = "0.3.0"
 description = "Official Python SDK for the OhSpotted LinkedIn change tracking API."
 readme = "README.md"
 requires-python = ">=3.11"
